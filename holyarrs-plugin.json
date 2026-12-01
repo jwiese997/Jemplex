@@ -1,0 +1,128 @@
+{
+  "id": "jemplex",
+  "name": "Jemplex",
+  "version": "1.5.0",
+  "author": "jwiese997",
+  "description": "Jemplex: Jellyfin, Emby and Plex in one now playing page, Tautulli style. Who's watching what, plus history and stats.",
+  "long_description": "Watches your Plex, Jellyfin and Emby servers (any one, or all at once) and shows every stream on one Jemplex page: who is watching, the title with its artwork, the player, progress, quality and whether the server is direct playing or converting it. Finished streams watched for at least 30 seconds are kept in the plugin's own data folder, so the page also shows history, plays per day, the most watched shows, movies and music, platforms, servers and per-person watch time. From the page you can also stop a stream with a message shown on the viewer's screen, and on Jellyfin and Emby pause, resume or message it. Only the server owner can open the page. An optional Home card shows a count or the full list; Home cards are seen by everyone signed in, so it is off unless you turn it on. The plugin only talks to your own media servers and sends nothing anywhere else. It lists no websites of its own: you allow your servers' addresses for it, and the Jemplex page shows you how.",
+  "whats_new": "Stream controls: stop any stream with a message shown on the viewer's screen, and on Jellyfin and Emby also pause, resume or just send a message. Plex stopping needs Plex Pass.",
+  "how_it_works": [
+    "Install the plugin and approve it, then open Plugins, then Jemplex.",
+    "The setup screen asks which servers you use: Plex, Jellyfin, Emby, or any mix. Leave off the ones you don't.",
+    "Its checklist says what to put in the plugin's Settings for each server (address and token or API key) and where to find the key.",
+    "If it asks, run its one-line command once in your browser's console to allow your servers' addresses.",
+    "Your streams appear. Use Change servers on the page any time; pick an accent colour, look or Home card in Settings."
+  ],
+  "category": "Media servers",
+  "licence": "MIT",
+  "repo": "https://github.com/jwiese997/Jemplex",
+  "support_email": "golfextreme@gmail.com",
+  "support_url": "https://github.com/jwiese997/Jemplex/issues",
+  "icon_file": "icon.svg",
+  "min_app_version": "1.3.0",
+  "access": {
+    "hosts": [],
+    "folders": [],
+    "actions": [
+      "pages.add",
+      "pages.home-widget"
+    ]
+  },
+  "settings": [
+    {
+      "key": "plex_url",
+      "label": "Plex address",
+      "type": "text",
+      "help": "Leave empty if you don't use Plex. How HolyArrs reaches it, such as http://plex:32400. Use a name, not a number like 192.168.1.5."
+    },
+    {
+      "key": "plex_token",
+      "label": "Plex token",
+      "type": "secret",
+      "help": "Your X-Plex-Token. In Plex Web open any item, choose Get Info, then View XML; the token is at the end of the address."
+    },
+    {
+      "key": "jellyfin_url",
+      "label": "Jellyfin address",
+      "type": "text",
+      "help": "Leave empty if you don't use Jellyfin. How HolyArrs reaches it, such as http://jellyfin:8096. Use a name, not a number."
+    },
+    {
+      "key": "jellyfin_key",
+      "label": "Jellyfin API key",
+      "type": "secret",
+      "help": "In Jellyfin: Dashboard, then API Keys, then +."
+    },
+    {
+      "key": "emby_url",
+      "label": "Emby address",
+      "type": "text",
+      "help": "Leave empty if you don't use Emby. How HolyArrs reaches it, such as http://emby:8096. Use a name, not a number."
+    },
+    {
+      "key": "emby_key",
+      "label": "Emby API key",
+      "type": "secret",
+      "help": "In Emby: Settings, then Advanced, then API Keys, then New API Key."
+    },
+    {
+      "key": "refresh",
+      "label": "Check servers every (seconds)",
+      "type": "number",
+      "default": 10,
+      "help": "5 to 300 seconds."
+    },
+    {
+      "key": "accent",
+      "label": "Accent colour",
+      "type": "select",
+      "options": [
+        "Plex gold",
+        "Ocean",
+        "Violet",
+        "Rose",
+        "Emerald"
+      ],
+      "default": "Plex gold",
+      "help": "The highlight colour of the Jemplex page."
+    },
+    {
+      "key": "look",
+      "label": "Look",
+      "type": "select",
+      "options": [
+        "Dark",
+        "Light",
+        "Match system"
+      ],
+      "default": "Dark",
+      "help": "Light or dark for the Jemplex page."
+    },
+    {
+      "key": "stream_controls",
+      "label": "Stream controls",
+      "type": "toggle",
+      "default": true,
+      "help": "Show Stop, Pause and Message buttons on each stream. Plex can only stop (with Plex Pass); Jellyfin and Emby can do all three."
+    },
+    {
+      "key": "home_card",
+      "label": "Home card",
+      "type": "select",
+      "options": [
+        "Off",
+        "Count only",
+        "Full details"
+      ],
+      "default": "Off",
+      "help": "Home cards are seen by everyone signed in. Full details shows who is watching what. The Jemplex page is owner only."
+    },
+    {
+      "key": "keep_days",
+      "label": "Keep history for (days)",
+      "type": "number",
+      "default": 365,
+      "help": "Older plays are removed. At most 20000 plays are kept."
+    }
+  ]
+}
