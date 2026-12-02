@@ -59,7 +59,7 @@ func (c *embyClient) do(ctx context.Context, method, path string, body []byte, m
 	}
 	if c.kind == "jellyfin" {
 		// Jellyfin 10.11 may turn the old X-Emby-Token header off; this form always works.
-		req.Header.Set("Authorization", `MediaBrowser Client="Jemplex for HolyArrs", Device="HolyArrs", DeviceId="jemplex", Version="1.5.1", Token="`+c.token+`"`)
+		req.Header.Set("Authorization", `MediaBrowser Client="Jemplex for HolyArrs", Device="HolyArrs", DeviceId="jemplex", Version="1.5.2", Token="`+c.token+`"`)
 	} else {
 		req.Header.Set("X-Emby-Token", c.token)
 	}

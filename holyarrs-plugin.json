@@ -1,16 +1,16 @@
 {
   "id": "jemplex",
   "name": "Jemplex",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "author": "jwiese997",
   "description": "Jemplex: Jellyfin, Emby and Plex in one now playing page, Tautulli style. Who's watching what, plus history and stats.",
-  "long_description": "Watches your Plex, Jellyfin and Emby servers (any one, or all at once) and shows every stream on one Jemplex page: who is watching, the title with its artwork, the player, progress, quality and whether the server is direct playing or converting it. Finished streams watched for at least 30 seconds are kept in the plugin's own data folder, so the page also shows history, plays per day, the most watched shows, movies and music, platforms, servers and per-person watch time. From the page you can also stop a stream with a message shown on the viewer's screen, and on Jellyfin and Emby pause, resume or message it. Only the server owner can open the page. An optional Home card shows a count or the full list; Home cards are seen by everyone signed in, so it is off unless you turn it on. The plugin only talks to your own media servers and sends nothing anywhere else. It lists no websites of its own: you allow your servers' addresses for it, and the Jemplex page shows you how.",
-  "whats_new": "Stream controls: stop any stream with a message shown on the viewer's screen, and on Jellyfin and Emby also pause, resume or just send a message. Plex stopping needs Plex Pass.",
+  "long_description": "Watches your Plex, Jellyfin and Emby servers (any one, or all at once) and shows every stream on one Jemplex page: who is watching, the title with its artwork, the player, progress, quality and whether the server is direct playing or converting it. Finished streams watched for at least 30 seconds are kept in the plugin's own data folder, so the page also shows history, plays per day, the most watched shows, movies and music, platforms, servers and per-person watch time. From the page you can also stop a stream with a message shown on the viewer's screen, and on Jellyfin and Emby pause, resume or message it. Only the server owner can open the page. An optional Home card shows a count or the full list; Home cards are seen by everyone signed in, so it is off unless you turn it on. The plugin only talks to your own media servers and sends nothing anywhere else. It lists no websites of its own: you allow your servers' addresses for it under Plugins → Jemplex → “Also allow your own server”, and the Jemplex page shows you which ones.",
+  "whats_new": "No more console step: allow your servers under Plugins → Jemplex → “Also allow your own server” (HolyArrs 1.3.17 or newer). Jemplex also never follows a redirect, so your server tokens stay with your servers. Plus stream controls: stop any stream with a message, and on Jellyfin and Emby pause, resume or message it.",
   "how_it_works": [
     "Install the plugin and approve it, then open Plugins, then Jemplex.",
     "The setup screen asks which servers you use: Plex, Jellyfin, Emby, or any mix. Leave off the ones you don't.",
     "Its checklist says what to put in the plugin's Settings for each server (address and token or API key) and where to find the key.",
-    "If it asks, run its one-line command once in your browser's console to allow your servers' addresses.",
+    "If it asks, add your servers’ addresses under Plugins → Jemplex → “Also allow your own server”.",
     "Your streams appear. Use Change servers on the page any time; pick an accent colour, look or Home card in Settings."
   ],
   "category": "Media servers",
