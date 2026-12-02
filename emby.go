@@ -28,7 +28,7 @@ type embyClient struct {
 }
 
 func newEmbyClient(kind, base, token string) *embyClient {
-	c := &embyClient{kind: kind, base: base, token: token, client: &http.Client{Timeout: 15 * time.Second}}
+	c := &embyClient{kind: kind, base: base, token: token, client: mediaHTTPClient()}
 	if kind == "jellyfin" {
 		c.name, c.prefix = "Jellyfin", "j"
 	} else {
@@ -59,7 +59,7 @@ func (c *embyClient) do(ctx context.Context, method, path string, body []byte, m
 	}
 	if c.kind == "jellyfin" {
 		// Jellyfin 10.11 may turn the old X-Emby-Token header off; this form always works.
-		req.Header.Set("Authorization", `MediaBrowser Client="Jemplex for HolyArrs", Device="HolyArrs", DeviceId="jemplex", Version="1.5.0", Token="`+c.token+`"`)
+		req.Header.Set("Authorization", `MediaBrowser Client="Jemplex for HolyArrs", Device="HolyArrs", DeviceId="jemplex", Version="1.5.1", Token="`+c.token+`"`)
 	} else {
 		req.Header.Set("X-Emby-Token", c.token)
 	}
@@ -75,6 +75,8 @@ func (c *embyClient) do(ctx context.Context, method, path string, body []byte, m
 	switch {
 	case resp.StatusCode == http.StatusForbidden && resp.Header.Get("Server") == "" && resp.ContentLength == 0:
 		return nil, "", errBlocked // HolyArrs' proxy, not the media server
+	case isRedirect(resp.StatusCode):
+		return nil, "", redirectErr(c.name, resp)
 	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
 		return nil, "", fmt.Errorf("%s said the API key is wrong (%d)", c.name, resp.StatusCode)
 	case resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusNoContent:

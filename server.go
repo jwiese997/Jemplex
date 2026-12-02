@@ -3,7 +3,11 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
 	"strings"
+	"time"
 )
 
 // mediaServer is one Plex, Jellyfin or Emby server the plugin watches.
@@ -46,3 +50,30 @@ func prefixOf(key string) string {
 	}
 	return ""
 }
+
+// mediaHTTPClient is the client for Plex, Jellyfin and Emby. It never follows
+// a redirect: Go would send X-Plex-Token or X-Emby-Token on to wherever the
+// redirect points, so Jemplex stops and asks the owner for the right address.
+func mediaHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout: 15 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+}
+
+// redirectErr explains a redirect from a media server. Only the host it
+// pointed to is shown, never the rest of the address.
+func redirectErr(name string, resp *http.Response) error {
+	where := ""
+	if loc, err := resp.Location(); err == nil && loc.Host != "" {
+		where = (&url.URL{Scheme: loc.Scheme, Host: loc.Host}).String()
+	}
+	if where == "" {
+		return fmt.Errorf("%s sent Jemplex to another address (%d). Check the address in Jemplex's settings", name, resp.StatusCode)
+	}
+	return fmt.Errorf("%s sent Jemplex to %s. Put that address in Jemplex's settings", name, where)
+}
+
+func isRedirect(code int) bool { return code >= 300 && code < 400 && code != http.StatusNotModified }

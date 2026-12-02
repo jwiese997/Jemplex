@@ -336,7 +336,7 @@ func TestOwnerHost(t *testing.T) {
 		"http://plex:32400":            {"plex:32400", true},
 		"https://plex.example.com":     {"plex.example.com", true},
 		"https://Plex.Example.com:443": {"plex.example.com", true},
-		"http://mediaserver.lan:80":          {"mediaserver.lan", true},
+		"http://mediaserver.lan:80":    {"mediaserver.lan", true},
 		"http://192.168.1.5:32400":     {"192.168.1.5", false},
 	}
 	for in, want := range cases {
@@ -373,7 +373,7 @@ func TestSetupInfo(t *testing.T) {
 	tr := newTestTracker(t, &at)
 	ch, _ := loadChoice(filepath.Join(t.TempDir(), "servers.json"))
 	a := &app{tracker: tr, choice: ch, posters: newPosterCache(1), cfg: config{accent: "Ocean", look: "Light"}}
-	if s := a.snapshot().Setup; !s.Needed || !s.Blocking || s.Asked || len(s.Chosen) != 0 || s.PluginID != pluginID {
+	if s := a.snapshot().Setup; !s.Needed || !s.Blocking || s.Asked || len(s.Chosen) != 0 {
 		t.Errorf("first run: %+v", s)
 	}
 	a.cfg.servers = []serverCfg{
@@ -732,4 +732,42 @@ func TestStreamControls(t *testing.T) {
 			t.Errorf("%s: %d", p, f.Status)
 		}
 	}
+}
+
+// A redirect must not carry the server's token to another address.
+func TestRedirectKeepsTokenHome(t *testing.T) {
+	var leaked sync.Map
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for _, h := range []string{"X-Plex-Token", "X-Emby-Token", "Authorization"} {
+			if r.Header.Get(h) != "" {
+				leaked.Store(h, true)
+			}
+		}
+		w.Write([]byte(`{}`))
+	}))
+	defer other.Close()
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+"/elsewhere?x=1", http.StatusFound)
+	}))
+	defer first.Close()
+
+	ctx := context.Background()
+	servers := []mediaServer{
+		newPlexClient(first.URL, "secret-plex"),
+		newEmbyClient("jellyfin", first.URL, "secret-jf"),
+		newEmbyClient("emby", first.URL, "secret-emby"),
+	}
+	for _, s := range servers {
+		_, err := s.sessions(ctx)
+		if err == nil {
+			t.Fatalf("%s: followed the redirect", s.Name())
+		}
+		if !strings.Contains(err.Error(), other.URL) || strings.Contains(err.Error(), "elsewhere") {
+			t.Errorf("%s: unclear redirect error %q", s.Name(), err)
+		}
+	}
+	leaked.Range(func(k, _ any) bool {
+		t.Errorf("token header %v reached the redirect target", k)
+		return true
+	})
 }

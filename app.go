@@ -386,7 +386,7 @@ func isAuthErr(msg string) bool {
 // the page shows only the setup.
 func (a *app) setup() setupInfo {
 	asked, chosen := a.choice.state()
-	s := setupInfo{PluginID: pluginID, Asked: asked, Chosen: chosen, Servers: []serverSetup{}, Hosts: []string{}}
+	s := setupInfo{Asked: asked, Chosen: chosen, Servers: []serverSetup{}, Hosts: []string{}}
 	if !asked {
 		// Suggest the servers that already have settings.
 		for _, c := range a.cfg.servers {

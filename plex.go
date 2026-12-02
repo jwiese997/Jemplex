@@ -11,7 +11,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-	"time"
 )
 
 // cleanPlexURL checks the plex_url setting: http or https, a host, no path
@@ -43,7 +42,7 @@ type plexClient struct {
 func newPlexClient(base, token string) *plexClient {
 	// http.DefaultTransport honours HTTPS_PROXY/HTTP_PROXY, which HolyArrs
 	// sets to the plugin's own proxy.
-	return &plexClient{base: base, token: token, client: &http.Client{Timeout: 15 * time.Second}}
+	return &plexClient{base: base, token: token, client: mediaHTTPClient()}
 }
 
 func (p *plexClient) get(ctx context.Context, path string, accept string, max int64) ([]byte, string, error) {
@@ -69,6 +68,8 @@ func (p *plexClient) get(ctx context.Context, path string, accept string, max in
 	case resp.StatusCode == http.StatusForbidden && resp.Header.Get("X-Plex-Protocol") == "":
 		// A 403 that did not come from Plex is HolyArrs' proxy saying no.
 		return nil, "", errBlocked
+	case isRedirect(resp.StatusCode):
+		return nil, "", redirectErr("Plex", resp)
 	case resp.StatusCode == http.StatusUnauthorized:
 		return nil, "", errors.New("Plex said the token is wrong (401)")
 	case resp.StatusCode != http.StatusOK:

@@ -534,22 +534,20 @@
     box.appendChild(check);
 
     if (blocked.length) {
-      var allow = el("div");
-      allow.appendChild(line(el("p"), [b("Allow your servers. "), "HolyArrs keeps plugins away from your network unless you allow a server. Run this once to let Jemplex reach ",
-        b((s.hosts || []).join(", ")), " and nothing else:"]));
+      var allow = el("div"), hosts = s.hosts || [];
+      allow.appendChild(line(el("p"), [b("Allow your servers. "), "HolyArrs keeps plugins away from your network unless you allow a server. Let Jemplex reach ",
+        b(hosts.join(", ")), " and nothing else:"]));
       var ol = el("ol");
-      ol.appendChild(line(el("li"), ["Press ", b("F12"), " (on a Mac, ", b("Cmd+Option+J"), ") and open the ", b("Console"), " tab. If the browser asks, type ", code("allow pasting"), " first."]));
-      var li = line(el("li"), ["Paste this and press Enter. It should print ", b("Saved"), "."]);
-      var cmd = "(async()=>{const me=await(await fetch('/api/v1/auth/me')).json();" +
-        "const r=await fetch('/api/v1/plugins/" + s.plugin_id + "/owner-hosts',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':me.csrf||''}," +
-        "body:JSON.stringify({hosts:" + JSON.stringify(s.hosts || []) + "})});console.log(r.ok?'Saved: Jemplex may reach " + (s.hosts || []).join(", ") + "':'Not saved: '+await r.text())})()";
-      var c = el("div", "cmd", cmd);
+      ol.appendChild(line(el("li"), ["In HolyArrs, go to ", b("Plugins"), " and open ", b("Jemplex"), "."]));
+      var li = line(el("li"), ["Under ", b("Also allow your own server"), ", add " + (hosts.length > 1 ? "each of these" : "this") + " and save:"]);
+      var c = el("div", "cmd", hosts.join("\n"));
+      c.style.whiteSpace = "pre";
       c.title = "Click to select";
       c.addEventListener("click", function () { var r = document.createRange(); r.selectNodeContents(c); var sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); });
       li.appendChild(c); ol.appendChild(li);
       ol.appendChild(line(el("li"), ["HolyArrs restarts the plugin. Open ", b("Jemplex"), " again from the menu."]));
       allow.appendChild(ol);
-      allow.appendChild(el("p", "hint", "This uses HolyArrs' own owner-only setting for a plugin's servers, the same one the FlareSolverr and Tailscale plugins use. The command always lists every server you use, so running a newer one keeps the others allowed."));
+      allow.appendChild(el("p", "hint", "Keep every server you use in that list: a server that's left off can't be reached."));
       box.appendChild(allow);
     } else if (connectTodo.length) {
       box.appendChild(el("p", "hint", "Once a server's settings are saved, a last step here may ask you to allow its address. Saving settings restarts the plugin; if this page stops updating, open Jemplex again."));

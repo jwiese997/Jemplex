@@ -21,13 +21,9 @@ Open **Plugins → Jemplex** after installing. Until everything you chose is con
    - **Plex token**: in Plex Web, any item → Get Info → View XML; it's after `X-Plex-Token=` in the address.
    - **Jellyfin API key**: Dashboard → API Keys → +.
    - **Emby API key**: Settings → Advanced → API Keys → New API Key.
-3. **Allow.** Because HolyArrs keeps plugins off your network unless you allow a server, the page then shows a one-line command made for your addresses. Run it once in your browser's console (F12 → Console) while signed in to HolyArrs as the owner. It saves your servers' addresses as this plugin's allowed servers (HolyArrs' own owner-only setting, `PUT /api/v1/plugins/jemplex/owner-hosts`). The command always lists every server you use, so a newer one keeps the others allowed.
+3. **Allow.** Because HolyArrs keeps plugins off your network unless you allow a server, the page then lists your servers' addresses. In HolyArrs, go to **Plugins → Jemplex → Also allow your own server**, add each one and save. Keep every server you use in that list.
 
 The checklist updates by itself every few seconds. Saving settings restarts the plugin; if the page stops updating, open Jemplex again.
-
-### Why the console step?
-
-The plugin lists no websites of its own (it can't know where your servers live). HolyArrs lets the owner add their own servers to any plugin, LAN addresses and ports included, but its Plugins page only shows that box for a few plugin types. The command sets the same thing.
 
 ## Settings
 

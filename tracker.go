@@ -377,7 +377,6 @@ type setupInfo struct {
 	Chosen   []string      `json:"chosen"`   // servers in use (or suggested)
 	Servers  []serverSetup `json:"servers"`  // every chosen server; problem "" when it works
 	Hosts    []string      `json:"hosts"`    // every configured host, for the allow command
-	PluginID string        `json:"plugin_id"`
 }
 
 // serverStat is one server's state for the page header.
