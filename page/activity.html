@@ -8,6 +8,7 @@
   // Filled in by the plugin each time the page is served (HolyArrs' sandbox
   // lets the page run inline script but not load other files).
   window.__PNP = /*PNP_DATA*/null; window.__PNP_IMG = /*PNP_IMG*/{}; window.__PNP_NOTICE = /*PNP_NOTICE*/null;
+  window.__PNP_WORLD = /*PNP_WORLD*/null;
   (function () {
     var d = window.__PNP || {}, h = document.documentElement;
     var look = d.look || "Dark";
@@ -192,6 +193,58 @@
     user-select: all; cursor: text; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), 0 0 30px rgba(var(--a-rgb), .12); }
   .hint { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
   .hidden { display: none !important; }
+  /* tabs */
+  .tabs { display: flex; gap: 6px; margin-top: 22px; padding: 5px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
+    width: max-content; max-width: 100%; backdrop-filter: blur(8px); }
+  .tabs button { display: inline-flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--muted); font: inherit;
+    font-weight: 650; font-size: 13.5px; padding: 8px 16px; border-radius: 10px; cursor: pointer; }
+  .tabs button:hover { color: var(--text); background: var(--faint); }
+  .tabs button.on { color: #1a1205; background: linear-gradient(135deg, var(--a1), var(--a2)); box-shadow: 0 4px 14px rgba(var(--a-rgb), .35); }
+  [data-accent="Ocean"] .tabs button.on, [data-accent="Violet"] .tabs button.on, [data-accent="Rose"] .tabs button.on, [data-accent="Emerald"] .tabs button.on { color: #fff; }
+  .tabs svg { width: 16px; height: 16px; }
+  .tabs .tc { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(0,0,0,.18); }
+  .tabs button:not(.on) .tc { background: var(--faint); }
+
+  /* map */
+  .mapwrap { position: relative; overflow: hidden; padding: 0; }
+  .mapwrap svg.world { display: block; width: 100%; height: auto; max-height: 68vh; background:
+    radial-gradient(120% 90% at 50% 40%, rgba(var(--a-rgb), .07), transparent 70%); }
+  .world .land { fill: var(--panel-hi); stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  [data-look="Dark"] .world .land { fill: rgba(255,255,255,.07); stroke: rgba(255,255,255,.16); }
+  [data-look="Light"] .world .land { fill: #dfe3ee; stroke: #fff; }
+  .world .states { fill: none; stroke: rgba(127,135,160,.28); stroke-width: .7; vector-effect: non-scaling-stroke; }
+  .world .grid { fill: none; stroke: var(--faint); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .world .pin { cursor: pointer; }
+  .world .pin .core { fill: var(--a1); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+  .world .pin.paused .core { fill: #ffd27a; }
+  .world .pin .ring { fill: none; stroke: var(--a1); stroke-width: 2; vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center;
+    animation: mping 2s ease-out infinite; }
+  .world .pin.paused .ring { display: none; }
+  @keyframes mping { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+  .world .pin text { font: 700 12px Inter, system-ui, sans-serif; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+  .world .pin .num { fill: #1a1205; stroke: none; font-size: 11px; font-weight: 800; }
+  .world .pin.sel .core { stroke: var(--a2); stroke-width: 4; }
+  .maptools { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
+  .maptools button { font-size: 12px; padding: 6px 11px; border-radius: 9px; }
+  .maptools button.on { border-color: rgba(var(--a-rgb), .6); color: var(--a1); }
+  .mapnote { position: absolute; left: 14px; bottom: 10px; font-size: 11px; color: var(--muted); }
+  .maplists { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
+  .mrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); cursor: default; }
+  .mrow:first-of-type { border-top: 0; }
+  .mrow.click { cursor: pointer; }
+  .mrow.click:hover .mt { color: var(--a1); }
+  .mrow .mb { flex: 1; min-width: 0; }
+  .mrow .mt { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow .ms { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mrow .pl { font-size: 12px; font-weight: 650; color: var(--a1); white-space: nowrap; }
+  .mrow.sel { background: linear-gradient(90deg, rgba(var(--a-rgb), .12), transparent); border-radius: 10px; }
+  .mapoff { padding: 30px 28px; display: flex; gap: 18px; align-items: flex-start; }
+  .mapoff svg { width: 40px; height: 40px; color: var(--a1); flex: none; }
+  .mapoff h3 { margin: 0 0 6px; font-size: 18px; }
+  .mapoff p { margin: 6px 0; color: var(--muted); max-width: 70ch; }
+  .mapoff b { color: var(--text); }
+  @media (max-width: 640px) { .maptools { position: static; padding: 10px 10px 0; } .mapnote { position: static; padding: 0 12px 10px; display: block; } }
+
 
   /* stream controls */
   .ctl { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
@@ -289,6 +342,15 @@
   <section id="setup" class="panel setup hidden"></section>
 
   <div id="content">
+    <nav class="tabs" id="tabs" aria-label="Views">
+      <button type="button" id="tabAct" class="on"></button>
+      <button type="button" id="tabMap"></button>
+    </nav>
+    <div id="viewMap" class="hidden">
+      <h2>Where people are watching</h2>
+      <div id="mapBox"></div>
+    </div>
+    <div id="viewAct">
     <h2>Now playing</h2>
     <div id="np" class="np"></div>
 
@@ -319,6 +381,7 @@
       <tbody id="hist"></tbody>
     </table></div>
     <div class="more"><button id="moreBtn" type="button">Show more</button></div>
+    </div>
   </div>
 </main>
 
@@ -341,8 +404,14 @@
     pause: '<rect x="6" y="4.5" width="4" height="15" rx="1"/><rect x="14" y="4.5" width="4" height="15" rx="1"/>',
     stop: '<rect x="5.5" y="5.5" width="13" height="13" rx="2"/>',
     msg: '<path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
-    sleep: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'
+    sleep: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+    pulse: '<path d="M3 12h4l2.5-6 5 12L17 12h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    globe: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z" fill="none" stroke="currentColor" stroke-width="2"/>',
+    pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>',
+    home: '<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+    question: '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
   };
+  var WORLD = window.__PNP_WORLD, MAP = !!WORLD;
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -833,6 +902,157 @@
     else { s.className = "status"; s.textContent = d.last_poll_at ? "Live · updated " + ago(d.last_poll_at) : "Waiting for Plex…"; }
   }
 
+
+  // ---- Map tab ---------------------------------------------------------
+  // The world outline is drawn in advance (Natural Earth, public domain) and
+  // baked into map.html: the sandbox can't load map tiles. x = (lon+180)*4,
+  // y = (90-lat)*4, Antarctica left off.
+  var SVGNS = "http://www.w3.org/2000/svg", MW = 1440, MH = 600, U = 4;
+  function sv(tag, attrs, text) {
+    var e = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text != null) e.textContent = String(text);
+    return e;
+  }
+  function px(lon, lat) { return [(lon + 180) * U, (90 - Math.max(-60, lat)) * U]; }
+  var mapZoom = "fit", mapSel = "";
+
+  function renderTabs(d) {
+    var n = (d.live || []).length, m = d.map || {};
+    var remote = (m.points || []).length + (m.unknown || []).length;
+    function fill(btn, ic, label, count, on, file) {
+      btn.replaceChildren(icon(ic), document.createTextNode(label));
+      if (count) btn.appendChild(el("span", "tc", String(count)));
+      btn.className = on ? "on" : "";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.onclick = on ? null : function () { go(file, true); };
+    }
+    fill($("tabAct"), "pulse", "Activity", n, !MAP, "activity.html");
+    fill($("tabMap"), "globe", "Map", m.state === "on" ? remote : 0, MAP, "map.html");
+    $("viewAct").classList.toggle("hidden", MAP);
+    $("viewMap").classList.toggle("hidden", !MAP);
+  }
+
+  function mapRow(o, kind, place) {
+    var r = el("div", "mrow" + (kind === "pt" ? " click" : ""));
+    r.dataset.key = o.key;
+    var b = el("div", "mb");
+    var t = el("div", "mt"); line(t, [o.user, " · ", o.title]);
+    var sub = [o.sub, o.player].filter(Boolean).join(" · ") + (o.state === "paused" ? " · Paused" : ""), ms = el("div", "ms");
+    if (place) { ms.appendChild(el("span", "pl", place)); if (sub) ms.appendChild(document.createTextNode(" · ")); }
+    ms.appendChild(document.createTextNode(sub));
+    b.append(t, ms);
+    r.append(avatar(o.user), b, brand(o.server));
+    return r;
+  }
+
+  function selectPin(key) {
+    mapSel = key;
+    document.querySelectorAll(".world .pin").forEach(function (g) { g.classList.toggle("sel", (g.dataset.keys || "").split(" ").indexOf(key) >= 0); });
+    document.querySelectorAll(".mrow").forEach(function (r) { r.classList.toggle("sel", r.dataset.key === key); });
+  }
+
+  function renderMap(d) {
+    var m = d.map || { state: "off" }, box = $("mapBox");
+    box.replaceChildren();
+    if (m.state !== "on") {
+      var off = el("div", "panel mapoff"), tx = el("div");
+      off.append(icon("globe"), tx);
+      if (m.state === "noplex") {
+        tx.append(el("h3", "", "The map needs Plex"),
+          line(el("p"), ["Jemplex finds each viewer with ", b("Plex's location lookup"), " (the same one Tautulli uses), and that needs a Plex token, even for Jellyfin and Emby streams. Add Plex in Jemplex's Settings to see the map."]));
+      } else {
+        tx.append(el("h3", "", "Turn on the viewer map"),
+          line(el("p"), ["In HolyArrs, open ", b("Plugins → Jemplex → Settings"), " and turn on ", b("Viewer map"), ". The first time, HolyArrs asks you to let Jemplex reach ", b("plex.tv"), "."]),
+          el("p", "", "Jemplex then asks Plex roughly where each remote viewer's internet address is, and pins them here. Addresses stay inside the plugin: they're never shown, saved or sent anywhere but Plex. Streams on your own network are listed, not pinned."));
+      }
+      box.appendChild(off);
+      return;
+    }
+    var pts = m.points || [];
+    // Group viewers in the same place into one pin.
+    var groups = [], byPlace = {};
+    pts.forEach(function (p) {
+      var k = Math.round(p.lat * 4) + "," + Math.round(p.lon * 4);
+      if (!byPlace[k]) { byPlace[k] = { lat: p.lat, lon: p.lon, place: p.place, items: [] }; groups.push(byPlace[k]); }
+      byPlace[k].items.push(p);
+    });
+
+    // The part of the world to show: everyone, with room around them.
+    var vb = [0, 0, MW, MH];
+    if (mapZoom === "fit" && groups.length) {
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      groups.forEach(function (g) { var q = px(g.lon, g.lat); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      var w = Math.max(x1 - x0 + 30 * U, 50 * U), h = Math.max(y1 - y0 + 20 * U, w / 2.4);
+      w = Math.max(w, h * 2.4);
+      var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      w = Math.min(w, MW); h = Math.min(w / 2.4, MH);
+      vb = [Math.min(Math.max(cx - w / 2, 0), MW - w), Math.min(Math.max(cy - h / 2, 0), MH - h), w, h];
+    }
+
+    var wrap = el("div", "panel mapwrap");
+    var svg = sv("svg", { "class": "world", viewBox: vb.join(" "), role: "img", "aria-label": "Map of where people are streaming" });
+    var gridD = "";
+    for (var lo = -150; lo <= 150; lo += 30) gridD += "M" + (lo + 180) * U + ",0V" + MH;
+    for (var la = 60; la >= -30; la -= 30) gridD += "M0," + (90 - la) * U + "H" + MW;
+    svg.append(sv("path", { "class": "grid", d: gridD }), sv("path", { "class": "land", d: WORLD.land }), sv("path", { "class": "states", d: WORLD.states }));
+    var pinLayer = sv("g", {});
+    svg.appendChild(pinLayer);
+    wrap.appendChild(svg);
+
+    var tools = el("div", "maptools");
+    [["fit", "Fit to viewers"], ["world", "Whole world"]].forEach(function (z) {
+      var bt = el("button", mapZoom === z[0] ? "on" : "", z[1]); bt.type = "button";
+      bt.addEventListener("click", function () { if (mapZoom !== z[0]) { mapZoom = z[0]; renderMap(data); } });
+      tools.appendChild(bt);
+    });
+    wrap.append(tools, el("div", "mapnote", "Places are approximate: Plex's guess from each viewer's internet address."));
+    if (m.problem) {
+      var pb = el("div", "banner show"); pb.textContent = "Location lookup: " + m.problem + ".";
+      box.appendChild(pb);
+    }
+    box.appendChild(wrap);
+
+    // Pins keep the same size on screen at any zoom.
+    var k = vb[2] / Math.max(svg.getBoundingClientRect().width || 900, 1);
+    groups.forEach(function (g) {
+      var q = px(g.lon, g.lat), n = g.items.length;
+      var paused = g.items.every(function (i) { return i.state === "paused"; });
+      var pin = sv("g", { "class": "pin" + (paused ? " paused" : ""), transform: "translate(" + q[0] + " " + q[1] + ") scale(" + k + ")" });
+      pin.dataset.keys = g.items.map(function (i) { return i.key; }).join(" ");
+      var r = n > 1 ? 10 : 7;
+      pin.append(sv("title", {}, g.place + "\n" + g.items.map(function (i) { return i.user + ": " + i.title + (i.state === "paused" ? " (paused)" : ""); }).join("\n")),
+        sv("circle", { "class": "ring", r: r }), sv("circle", { "class": "core", r: r }));
+      if (n > 1) pin.appendChild(sv("text", { "class": "num", "text-anchor": "middle", y: 4 }, n));
+      var names = g.items.map(function (i) { return i.user; });
+      var label = names.slice(0, 2).join(", ") + (names.length > 2 ? " +" + (names.length - 2) : "");
+      pin.appendChild(sv("text", { x: r + 6, y: 4 }, label));
+      pin.addEventListener("click", function () { selectPin(g.items[0].key); var row = document.querySelector('.mrow[data-key="' + CSS.escape(g.items[0].key) + '"]'); if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+      pinLayer.appendChild(pin);
+    });
+
+    // Lists: located viewers, your network, not known yet.
+    var lists = el("div", "maplists");
+    function section(title, ic, rows, empty) {
+      var p = el("div", "panel list"), h = el("h3");
+      h.append(icon(ic), document.createTextNode(title));
+      p.appendChild(h);
+      if (!rows.length) p.appendChild(el("div", "ms muted", empty));
+      rows.forEach(function (r) { p.appendChild(r); });
+      lists.appendChild(p);
+    }
+    section("Streaming from", "pin", pts.map(function (p) {
+      var r = mapRow(p, "pt", p.place);
+      r.addEventListener("mouseenter", function () { selectPin(p.key); });
+      r.addEventListener("click", function () { selectPin(p.key); });
+      return r;
+    }), "No one is streaming from outside your network right now.");
+    if ((m.local || []).length) section("On your network", "home", m.local.map(function (o) { return mapRow(o, "lan"); }), "");
+    if ((m.unknown || []).length) section("Place not known yet", "question", m.unknown.map(function (o) { return mapRow(o, "unk"); }), "");
+    box.appendChild(lists);
+    if (mapSel) selectPin(mapSel);
+  }
+
   window.pnpReceive = function (d) {
     if (!d) return;
     data = d;
@@ -840,7 +1060,9 @@
     renderSetup(d);
     renderServers(d);
     if (d.setup && (d.setup.blocking || d.setup.force || !d.setup.asked)) return;
+    renderTabs(d);
     renderLive(d);
+    if (MAP) { renderMap(d); return; }
     renderStats(d);
     renderHistory();
   };
@@ -855,6 +1077,8 @@
   if (qs.get("sv")) setSel("fServer", qs.get("sv"));
   if (qs.get("q")) $("fText").value = qs.get("q");
   if (Number(qs.get("n")) > 50) histShown = Number(qs.get("n"));
+  if (qs.get("z") === "world") mapZoom = "world";
+  if (qs.get("pin")) mapSel = qs.get("pin");
 
   var d0 = window.__PNP;
   if (d0) window.pnpReceive(d0);
@@ -874,19 +1098,27 @@
       $("dot").className = "dot";
       return;
     }
+    go(MAP ? "map.html" : "activity.html");
+  }
+  // go reloads the page (auto-refresh) or switches tabs (now = true).
+  function go(file, now) {
     var sel = getSelection();
-    if (choosing) return; // the owner is picking servers: don't undo their clicks
-    if (dialogOpen) { timer = setTimeout(reload, 2000); return; }
-    if (editing || document.hidden || (sel && String(sel).length > 0)) { timer = setTimeout(reload, 2000); return; }
+    if (!now) {
+      if (choosing) return; // the owner is picking servers: don't undo their clicks
+      if (dialogOpen) { timer = setTimeout(reload, 2000); return; }
+      if (editing || document.hidden || (sel && String(sel).length > 0)) { timer = setTimeout(reload, 2000); return; }
+    }
     var p = new URLSearchParams();
     p.set("since", String(since));
-    p.set("y", String(Math.round(window.scrollY)));
+    p.set("y", String(now ? 0 : Math.round(window.scrollY)));
     if ($("fUser").value) p.set("u", $("fUser").value);
     if ($("fServer").value) p.set("sv", $("fServer").value);
     if ($("fType").value) p.set("ty", $("fType").value);
     if ($("fText").value) p.set("q", $("fText").value);
     if (histShown > 50) p.set("n", String(histShown));
-    location.replace("activity.html?" + p.toString());
+    if (mapZoom === "world") p.set("z", "world");
+    if (mapSel) p.set("pin", mapSel);
+    location.replace(file + "?" + p.toString());
   }
   var sec = d0 && d0.refresh_sec ? Math.max(5, d0.refresh_sec) : 10;
   timer = setTimeout(reload, sec * 1000);

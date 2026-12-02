@@ -258,6 +258,8 @@ type plexMeta struct {
 		Platform string   `json:"platform"`
 		State    string   `json:"state"`
 		Local    flexBool `json:"local"`
+		Address  string   `json:"address"`
+		Public   string   `json:"remotePublicAddress"`
 	} `json:"Player"`
 	Session *struct {
 		ID        flexStr `json:"id"`
@@ -296,6 +298,7 @@ type session struct {
 	Platform   string `json:"platform,omitempty"`
 	State      string `json:"state"`
 	Local      bool   `json:"local"`
+	IP         string `json:"-"` // the viewer's address: for the map only, never shown or saved
 	Decision   string `json:"decision"`
 	Quality    string `json:"quality,omitempty"`
 	Bandwidth  int    `json:"bandwidth_kbps,omitempty"`
@@ -361,6 +364,10 @@ func toSession(m plexMeta) session {
 		s.Player = firstNonEmpty(m.Player.Title, m.Player.Product, "Unknown player")
 		s.Product, s.Platform = m.Player.Product, m.Player.Platform
 		s.Local = bool(m.Player.Local)
+		s.IP = m.Player.Address
+		if publicIP(m.Player.Public) {
+			s.IP = m.Player.Public
+		}
 		if m.Player.State != "" {
 			s.State = m.Player.State
 		}

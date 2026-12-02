@@ -6,10 +6,11 @@ A Tautulli-style view of your media servers inside [HolyArrs](https://github.com
 
 - **Jemplex page** (Plugins → Jemplex, owner only): every stream with its artwork, poster, user, player, quality, Direct Play / Direct Stream / Transcode, progress and end time, plus a status chip for each server. Below that: 30-day stats, plays per day, the most watched shows, movies and music, platforms, servers, per-person watch time and a searchable history you can filter by server, person or type.
 - **Stream controls** (on by default): **Stop** any stream, optionally with a message shown on the viewer's screen. On Jellyfin and Emby also **Pause**, **Resume** and **Message** without stopping (for Stop, the message pops up first, then the stream ends). Plex only lets a server stop a stream, showing your text as the reason, and needs Plex Pass for it. Turn the buttons off with the *Stream controls* setting.
+- **Map tab** (optional, off by default): everyone streaming from outside your network, pinned on a world map by city, with lists of who is on your own network and whose place isn't known yet. Turn on *Viewer map* to use it; see [Viewer map](#viewer-map).
 - **Looks:** dark, light or match-system, with five accent colours.
 - **Home card** (optional, off by default): a stream count or the full list. Everyone signed in to HolyArrs sees Home cards, so leave it off or on *Count only* if you'd rather not show who is watching what.
 
-It only talks to your own servers (their session lists and artwork, plus the stream controls you press) and sends nothing anywhere else. History is kept in the plugin's own data folder; a stream is saved when it ends, if it was watched for at least 30 seconds.
+It talks to your own servers (their session lists and artwork, plus the stream controls you press). The only other site it may call is plex.tv, and only with *Viewer map* on. History is kept in the plugin's own data folder; a stream is saved when it ends, if it was watched for at least 30 seconds.
 
 ## Setup
 
@@ -36,12 +37,23 @@ The checklist updates by itself every few seconds. Saving settings restarts the 
 | Accent colour | Plex gold, Ocean, Violet, Rose, Emerald |
 | Look | Dark, Light, Match system |
 | Stream controls | On/off: Stop, Pause and Message buttons on each stream |
+| Viewer map | On/off (default off): pin remote viewers on the Map tab. Needs Plex |
 | Home card | Off / Count only / Full details |
 | Keep history for (days) | default 365, at most 20000 plays |
 
 ## Permissions
 
-`pages.add` (the Jemplex page) and `pages.home-widget` (the optional Home card). No websites, no folders.
+`pages.add` (the Jemplex page) and `pages.home-widget` (the optional Home card). One website, `plex.tv`, used only for the viewer map. No folders.
+
+## Viewer map
+
+With *Viewer map* on, Jemplex asks Plex's location lookup (`https://plex.tv/api/v2/geoip`, the one Tautulli uses) roughly where each remote viewer's internet address is, and pins them on the Map tab.
+
+- It uses your Plex token, so Plex has to be set up, even to place Jellyfin and Emby viewers.
+- Addresses stay inside the plugin: they're kept in memory for a day so each one is looked up once, and they're never shown on the page, written to the data folder or sent anywhere but Plex. Streams from your own network aren't looked up.
+- Places are approximate: Plex's guess for the address, usually the nearest city.
+- **Jellyfin and Emby behind a reverse proxy or tunnel** (Cloudflare Tunnel, nginx, …): the server sees the proxy's address unless it trusts the proxy. In Jellyfin, add the proxy under Dashboard → Networking → *Known proxies*; Emby has a similar setting. Otherwise those viewers show as "on your network".
+- The map is drawn from [Natural Earth](https://www.naturalearthdata.com/) 1:110m outlines (public domain), built into the plugin, so the page loads nothing from the internet.
 
 ## Notes
 

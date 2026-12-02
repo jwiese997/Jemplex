@@ -1,17 +1,18 @@
 {
   "id": "jemplex",
   "name": "Jemplex",
-  "version": "1.5.3",
+  "version": "1.6.0",
   "author": "jwiese997",
   "description": "Jemplex: Jellyfin, Emby and Plex in one now playing page, Tautulli style. Who's watching what, plus history and stats.",
-  "long_description": "Watches your Plex, Jellyfin and Emby servers (any one, or all at once) and shows every stream on one Jemplex page: who is watching, the title with its artwork, the player, progress, quality and whether the server is direct playing or converting it. Finished streams watched for at least 30 seconds are kept in the plugin's own data folder, so the page also shows history, plays per day, the most watched shows, movies and music, platforms, servers and per-person watch time. From the page you can also stop a stream with a message shown on the viewer's screen, and on Jellyfin and Emby pause, resume or message it. Only the server owner can open the page. An optional Home card shows a count or the full list; Home cards are seen by everyone signed in, so it is off unless you turn it on. The plugin only talks to your own media servers and sends nothing anywhere else. It lists no websites of its own: you allow your servers' addresses for it under Plugins → Jemplex → “Also allow your own server”, and the Jemplex page shows you which ones.",
-  "whats_new": "No more console step: allow your servers under Plugins → Jemplex → “Also allow your own server” (HolyArrs 1.3.17+). Jemplex never follows redirects, so tokens stay with your servers. Also: stop any stream with a message; on Jellyfin and Emby, pause, resume or message it.",
+  "long_description": "Watches your Plex, Jellyfin and Emby servers (any one, or all at once) and shows every stream on one Jemplex page: who is watching, the title with its artwork, the player, progress, quality and whether the server is direct playing or converting it. Finished streams watched for at least 30 seconds are kept in the plugin's own data folder, so the page also shows history, plays per day, the most watched shows, movies and music, platforms, servers and per-person watch time. From the page you can also stop a stream with a message shown on the viewer's screen, and on Jellyfin and Emby pause, resume or message it. Only the server owner can open the page. An optional Home card shows a count or the full list; Home cards are seen by everyone signed in, so it is off unless you turn it on. A Map tab can pin where remote viewers are watching from: turn on Viewer map and Jemplex asks Plex’s location lookup at plex.tv (the same one Tautulli uses) roughly where each remote viewer’s internet address is. Addresses stay inside the plugin; they aren’t shown, saved or sent anywhere else. With the map off, the plugin only talks to your own media servers. Your servers aren't listed as websites of its own: you allow their addresses for it under Plugins → Jemplex → “Also allow your own server”, and the Jemplex page shows you which ones.",
+  "whats_new": "A Map tab: see where everyone streaming right now is watching from, pinned on a world map. Turn on Viewer map in Settings; it uses Plex’s location lookup (like Tautulli), so it needs a Plex token.",
   "how_it_works": [
     "Install the plugin and approve it, then open Plugins, then Jemplex.",
     "The setup screen asks which servers you use: Plex, Jellyfin, Emby, or any mix. Leave off the ones you don't.",
     "Its checklist says what to put in the plugin's Settings for each server (address and token or API key) and where to find the key.",
     "If it asks, add your servers’ addresses under Plugins → Jemplex → “Also allow your own server”.",
-    "Your streams appear. Use Change servers on the page any time; pick an accent colour, look or Home card in Settings."
+    "Your streams appear. Use Change servers on the page any time; pick an accent colour, look or Home card in Settings.",
+    "Optional: turn on Viewer map in Settings to see where remote viewers are on the Map tab (needs Plex)."
   ],
   "category": "Media servers",
   "licence": "MIT",
@@ -21,7 +22,9 @@
   "icon_file": "icon.svg",
   "min_app_version": "1.3.17",
   "access": {
-    "hosts": [],
+    "hosts": [
+      "plex.tv"
+    ],
     "folders": [],
     "actions": [
       "pages.add",
@@ -104,6 +107,13 @@
       "type": "toggle",
       "default": true,
       "help": "Show Stop, Pause and Message buttons on each stream. Plex can only stop (with Plex Pass); Jellyfin and Emby can do all three."
+    },
+    {
+      "key": "viewer_map",
+      "label": "Viewer map",
+      "type": "toggle",
+      "default": false,
+      "help": "Pin remote viewers on the Map tab. Uses Plex’s location lookup (plex.tv) with your Plex token. Viewers’ addresses are never shown or saved."
     },
     {
       "key": "home_card",

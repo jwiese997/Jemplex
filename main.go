@@ -33,6 +33,7 @@ const (
 	envAccent  = "HOLYARRS_PLUGIN_SETTING_ACCENT"
 	envLook    = "HOLYARRS_PLUGIN_SETTING_LOOK"
 	envControl = "HOLYARRS_PLUGIN_SETTING_STREAM_CONTROLS"
+	envMap     = "HOLYARRS_PLUGIN_SETTING_VIEWER_MAP"
 )
 
 // pluginID is this plugin's id in HolyArrs.
@@ -52,16 +53,17 @@ const (
 )
 
 type config struct {
-	dataDir  string
-	target   string
-	token    string
-	servers  []serverCfg // Plex, Jellyfin, Emby: only those with an address or key set
-	refresh  time.Duration
-	cardMode string
-	keepDays int
-	accent   string
-	look     string
-	controls bool // Stop, Pause and Message buttons on the page
+	dataDir   string
+	target    string
+	token     string
+	servers   []serverCfg // Plex, Jellyfin, Emby: only those with an address or key set
+	refresh   time.Duration
+	cardMode  string
+	keepDays  int
+	accent    string
+	look      string
+	controls  bool // Stop, Pause and Message buttons on the page
+	viewerMap bool // look up where viewers are, with Plex, for the Map tab
 }
 
 func oneOf(v string, opts []string) (string, bool) {
@@ -106,6 +108,7 @@ func loadConfig() (config, []string) {
 		keepDays: 365,
 	}
 	c.controls = strings.TrimSpace(os.Getenv(envControl)) != "false"
+	c.viewerMap = strings.TrimSpace(os.Getenv(envMap)) == "true"
 	var ok bool
 	if c.accent, ok = oneOf(os.Getenv(envAccent), accents); !ok {
 		warn = append(warn, "unknown accent colour; using "+accents[0])
@@ -193,6 +196,9 @@ func main() {
 		lg.Printf("could not read the saved server choice; the setup screen will ask again: %v", err)
 	}
 	app := &app{cfg: cfg, log: lg, tracker: tr, servers: clientsFor(cfg.servers), choice: ch, posters: newPosterCache(300)}
+	if t := cfg.plexToken(); cfg.viewerMap && t != "" {
+		app.geo = newGeoCache(t)
+	}
 	if cfg.target == "" || cfg.token == "" {
 		lg.Printf("%s or %s is not set; running without HolyArrs (local test mode)", envTarget, envToken)
 	} else {
@@ -209,4 +215,14 @@ func main() {
 		lg.Printf("could not save history on stop: %v", err)
 	}
 	lg.Print("stopped")
+}
+
+// plexToken is the Plex token, if Plex is set up: the viewer map's lookups use it.
+func (c config) plexToken() string {
+	for _, s := range c.servers {
+		if s.kind == "plex" {
+			return s.token
+		}
+	}
+	return ""
 }

@@ -59,7 +59,7 @@ func (c *embyClient) do(ctx context.Context, method, path string, body []byte, m
 	}
 	if c.kind == "jellyfin" {
 		// Jellyfin 10.11 may turn the old X-Emby-Token header off; this form always works.
-		req.Header.Set("Authorization", `MediaBrowser Client="Jemplex for HolyArrs", Device="HolyArrs", DeviceId="jemplex", Version="1.5.3", Token="`+c.token+`"`)
+		req.Header.Set("Authorization", `MediaBrowser Client="Jemplex for HolyArrs", Device="HolyArrs", DeviceId="jemplex", Version="1.6.0", Token="`+c.token+`"`)
 	} else {
 		req.Header.Set("X-Emby-Token", c.token)
 	}
@@ -287,7 +287,8 @@ func embyToSession(e embySession, name, prefix string) session {
 		}
 	}
 	s.Quality = heightLabel(height)
-	if ip := net.ParseIP(hostOnly(e.RemoteEndPoint)); ip != nil {
+	s.IP = hostOnly(e.RemoteEndPoint)
+	if ip := net.ParseIP(s.IP); ip != nil {
 		s.Local = ip.IsPrivate() || ip.IsLoopback() || ip.IsLinkLocalUnicast()
 	}
 	return s

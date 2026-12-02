@@ -416,6 +416,7 @@ type pageData struct {
 		Since      int64 `json:"since,omitempty"`
 	} `json:"totals"`
 	History []pagePlay `json:"history"` // newest first
+	Map     mapInfo    `json:"map"`
 }
 
 // ServerNames lists the servers on the page, in order.

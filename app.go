@@ -25,6 +25,7 @@ type app struct {
 	choice  *choice       // which servers the owner uses
 	ha      *holyArrs     // nil in local test mode
 	posters *posterCache
+	geo     *geoCache // nil unless the viewer map is on and Plex is set up
 
 	lastCard *card
 }
@@ -98,6 +99,13 @@ func (a *app) pollLoop(ctx context.Context) {
 			lastSave = time.Now()
 		}
 		a.pushCard(ctx)
+		if a.geo != nil {
+			var ips []string
+			for _, l := range a.tracker.liveNow() {
+				ips = append(ips, l.IP)
+			}
+			go a.geo.refresh(ctx, ips)
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -236,6 +244,9 @@ func (a *app) serveFile(ctx context.Context, j job) feedAnswer {
 	switch in.Path {
 	case "activity.html":
 		return feedAnswer{Status: http.StatusOK, Type: "text/html; charset=utf-8", Body: a.pageHTML(ctx, false)}
+	case "map.html": // the same page, opened on the Map tab, with the world outline in it
+		page := bytes.Replace(a.pageHTML(ctx, false), []byte("/*PNP_WORLD*/null"), worldJSON, 1)
+		return feedAnswer{Status: http.StatusOK, Type: "text/html; charset=utf-8", Body: page}
 	case "setup.html": // "Change servers": the setup screen, from the start
 		return feedAnswer{Status: http.StatusOK, Type: "text/html; charset=utf-8", Body: a.pageHTML(ctx, true)}
 	case "live.js":
@@ -372,6 +383,7 @@ func (a *app) snapshot() pageData {
 		}
 	}
 	d.Setup = a.setup()
+	d.Map = a.mapInfo(d.Live)
 	return d
 }
 
