@@ -1,11 +1,11 @@
 {
   "id": "jemplex",
   "name": "Jemplex",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "author": "jwiese997",
   "description": "Jemplex: Jellyfin, Emby and Plex in one now playing page, Tautulli style. Who's watching what, plus history and stats.",
   "long_description": "Watches your Plex, Jellyfin and Emby servers (any one, or all at once) and shows every stream on one Jemplex page: who is watching, the title with its artwork, the player, progress, quality and whether the server is direct playing or converting it. Finished streams watched for at least 30 seconds are kept in the plugin's own data folder, so the page also shows history, plays per day, the most watched shows, movies and music, platforms, servers and per-person watch time. From the page you can also stop a stream with a message shown on the viewer's screen, and on Jellyfin and Emby pause, resume or message it. Only the server owner can open the page. An optional Home card shows a count or the full list; Home cards are seen by everyone signed in, so it is off unless you turn it on. A Map tab can pin where remote viewers are watching from: turn on Viewer map and Jemplex asks Plex’s location lookup at plex.tv (the same one Tautulli uses) roughly where each remote viewer’s internet address is. Addresses stay inside the plugin; they aren’t shown, saved or sent anywhere else. With the map off, the plugin only talks to your own media servers. Your servers aren't listed as websites of its own: you allow their addresses for it under Plugins → Jemplex → “Also allow your own server”, and the Jemplex page shows you which ones.",
-  "whats_new": "A Map tab: see where everyone streaming right now is watching from, pinned on a world map. Turn on Viewer map in Settings; it uses Plex’s location lookup (like Tautulli), so it needs a Plex token.",
+  "whats_new": "Fix: a malformed location from Plex can no longer blank the Jemplex page while that viewer streams. Plus the Map tab from 1.6.0: see where everyone streaming right now is watching from. Turn on Viewer map in Settings (needs Plex).",
   "how_it_works": [
     "Install the plugin and approve it, then open Plugins, then Jemplex.",
     "The setup screen asks which servers you use: Plex, Jellyfin, Emby, or any mix. Leave off the ones you don't.",

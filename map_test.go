@@ -25,10 +25,33 @@ func TestParseGeo(t *testing.T) {
 	if p := (place{Country: "France"}); p.Label() != "France" {
 		t.Errorf("label %q", p.Label())
 	}
-	for _, bad := range []string{`<location coordinates=""/>`, `<location coordinates="0, 0"/>`, `<location coordinates="91, 10"/>`, `nope`} {
+	for _, bad := range []string{`<location coordinates=""/>`, `<location coordinates="0, 0"/>`, `<location coordinates="91, 10"/>`, `nope`,
+		`<location coordinates="NaN, 5"/>`, `<location coordinates="5, nan"/>`, `<location coordinates="Inf, 5"/>`, `<location coordinates="5, -Infinity"/>`} {
 		if _, err := parseGeo([]byte(bad)); err == nil {
 			t.Errorf("%q should fail", bad)
 		}
+	}
+}
+
+// A NaN place must never reach the page: json.Marshal would fail and the
+// whole page would render empty.
+func TestNaNPlaceKeepsPageWorking(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`<location city="Nowhere" coordinates="NaN, 5"/>`))
+	}))
+	defer srv.Close()
+	g := newGeoCache("tok")
+	g.base = srv.URL
+	g.refresh(context.Background(), []string{"203.0.113.7"})
+	if _, ok := g.get("203.0.113.7"); ok {
+		t.Fatal("a NaN place was cached")
+	}
+	at := time.Now()
+	tr := newTestTracker(t, &at)
+	tr.update("Plex", []session{{Server: "Plex", Key: "p-1", RatingKey: "p-1", Type: "movie", Title: "Film", User: "riley", State: "playing", IP: "203.0.113.7"}})
+	a := &app{tracker: tr, posters: newPosterCache(1), geo: g, cfg: config{viewerMap: true, refresh: 10 * time.Second}}
+	if _, err := json.Marshal(a.snapshot()); err != nil {
+		t.Fatalf("page data no longer encodes: %v", err)
 	}
 }
 
