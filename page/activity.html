@@ -1088,6 +1088,13 @@
   if (sy) window.scrollTo(0, sy);
 
   var LIFE = 9.5 * 60 * 1000, editing = false;
+  // Reloading swaps the whole page, which shows as a brief blank. Never do it
+  // while the owner is scrolling or touching the page: wait until they've
+  // been still for a few seconds.
+  var QUIET = 4000, lastMove = 0;
+  ["scroll", "wheel", "touchstart", "touchmove", "pointerdown", "keydown"].forEach(function (ev) {
+    window.addEventListener(ev, function () { lastMove = Date.now(); }, { passive: true, capture: true });
+  });
   $("fText").addEventListener("focus", function () { editing = true; });
   $("fText").addEventListener("blur", function () { editing = false; });
   function reload() {
@@ -1106,6 +1113,8 @@
     if (!now) {
       if (choosing) return; // the owner is picking servers: don't undo their clicks
       if (dialogOpen) { timer = setTimeout(reload, 2000); return; }
+      var still = Date.now() - lastMove;
+      if (still < QUIET) { timer = setTimeout(reload, QUIET - still + 250); return; }
       if (editing || document.hidden || (sel && String(sel).length > 0)) { timer = setTimeout(reload, 2000); return; }
     }
     var p = new URLSearchParams();
