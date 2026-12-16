@@ -68,6 +68,8 @@ type tracker struct {
 	dirty          bool
 	loadErr        error
 	historyWarning string
+	recoveryID     string
+	saveFailed     bool
 	refresh        time.Duration
 
 	errs     map[string]string    // server name -> last error, gone when its last poll worked
@@ -92,11 +94,13 @@ func (t *tracker) load() error {
 	defer t.mu.Unlock()
 	t.loadErr = nil
 	t.historyWarning = ""
+	t.recoveryID = ""
 	if b, err := os.ReadFile(t.histPath); err == nil {
 		var h []play
 		if err := json.Unmarshal(b, &h); err != nil {
 			// Keep the original bytes until the move has succeeded.
-			backup := t.histPath + "." + t.now().UTC().Format("20060102T150405.000000000Z") + ".bak"
+			stamp := t.now().UTC().Format(recoveryLayout)
+			backup := t.histPath + "." + stamp + ".bak"
 			if moveErr := backupHistory(t.histPath, backup); moveErr != nil {
 				t.loadErr = moveErr
 				t.historyWarning = "Jemplex couldn't back up damaged history.json. Saving is disabled. Check the data folder and restart Jemplex."
@@ -104,7 +108,7 @@ func (t *tracker) load() error {
 				t.history = []play{}
 				t.nextID = 1
 				t.dirty = true
-				t.historyWarning = "Jemplex moved damaged history.json to " + filepath.Base(backup) + " and started fresh. New plays will be saved."
+				t.showRecovery(stamp)
 			}
 		} else {
 			t.history = h
@@ -116,6 +120,9 @@ func (t *tracker) load() error {
 		t.loadErr = err
 		t.historyWarning = "Jemplex couldn't read history.json. Saving is disabled. Check file permissions and restart Jemplex."
 	}
+	if t.loadErr == nil && t.recoveryID == "" {
+		t.restoreRecovery()
+	}
 	if b, err := os.ReadFile(t.livePath); err == nil {
 		var l map[string]*live
 		if err := json.Unmarshal(b, &l); err == nil && l != nil {
@@ -126,6 +133,56 @@ func (t *tracker) load() error {
 	t.prune()
 
 	return t.loadErr
+}
+
+const recoveryLayout = "20060102T150405.000000000Z"
+
+func (t *tracker) showRecovery(stamp string) {
+	t.recoveryID = stamp
+	t.historyWarning = "Jemplex moved damaged history.json to " + filepath.Base(t.histPath) + "." + stamp + ".bak and started fresh. Dismissing this notice keeps the backup."
+}
+
+// The backup itself is the recovery record, even if the disk filled before
+// another file could be written. Only dismissals need a separate write.
+func (t *tracker) restoreRecovery() {
+	entries, err := os.ReadDir(filepath.Dir(t.histPath))
+	if err != nil {
+		return
+	}
+	prefix := filepath.Base(t.histPath) + "."
+	for i := len(entries) - 1; i >= 0; i-- {
+		e := entries[i]
+		stamp, ok := strings.CutPrefix(e.Name(), prefix)
+		if !ok || e.IsDir() {
+			continue
+		}
+		stamp, ok = strings.CutSuffix(stamp, ".bak")
+		if !ok {
+			continue
+		}
+		if _, err := time.Parse(recoveryLayout, stamp); err != nil {
+			continue
+		}
+		ack, _ := os.ReadFile(t.histPath + ".ack")
+		if string(ack) != stamp {
+			t.showRecovery(stamp)
+		}
+		return
+	}
+}
+
+func (t *tracker) dismissRecovery(stamp string) error {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	// A stale page cannot dismiss a newer recovery or a disabled-save warning.
+	if stamp == "" || stamp != t.recoveryID {
+		return nil
+	}
+	if err := writeAtomic(t.histPath+".ack", []byte(stamp)); err != nil {
+		return err
+	}
+	t.recoveryID, t.historyWarning = "", ""
+	return nil
 }
 
 // Reserve the destination so even a repeated timestamp cannot replace a backup.
@@ -171,13 +228,14 @@ func (t *tracker) migrate() {
 }
 
 // save writes history and live streams, each through a temp file.
-func (t *tracker) save() error {
+func (t *tracker) save() (err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	// A failed load leaves the original file available for manual recovery.
 	if t.loadErr != nil {
 		return t.loadErr
 	}
+	defer func() { t.saveFailed = err != nil }()
 	t.dirty = true
 	hb, err1 := json.Marshal(t.history)
 	lb, err2 := json.Marshal(t.live)
@@ -456,6 +514,8 @@ type serverStat struct {
 }
 
 type pageData struct {
+	RecoveryID     string              `json:"recovery_id,omitempty"`
+	SaveFailed     bool                `json:"save_failed,omitempty"`
 	HistoryWarning string              `json:"history_warning,omitempty"`
 	Setup          setupInfo           `json:"setup"`
 	Accent         string              `json:"accent"`
@@ -503,7 +563,7 @@ func (t *tracker) snapshot(historyN int, refresh time.Duration, servers []string
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
-	d := pageData{HistoryWarning: t.historyWarning, GeneratedAt: now.Unix(), RefreshSec: int(refresh / time.Second), Configured: len(servers) > 0}
+	d := pageData{RecoveryID: t.recoveryID, SaveFailed: t.saveFailed, HistoryWarning: t.historyWarning, GeneratedAt: now.Unix(), RefreshSec: int(refresh / time.Second), Configured: len(servers) > 0}
 	streams := map[string]int{}
 	d.Live = make([]pageLive, 0, len(lives))
 	for _, l := range lives {

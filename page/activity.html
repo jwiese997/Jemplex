@@ -337,6 +337,7 @@
     <button type="button" class="changebtn hidden" id="changeBtn">Change servers</button>
     <div class="live-pill" id="pill"><span class="dot" id="dot"></span><span id="pillText">Idle</span></div>
   </header>
+  <div id="saveWarning" role="alert" class="banner">Jemplex couldn't save watch history or live sessions. Recent changes may be lost. Check disk space and folder permissions. Jemplex will retry automatically.</div>
   <div id="historyWarning" role="alert" class="banner"></div>
   <div id="banner" class="banner"></div>
 
@@ -1057,9 +1058,16 @@
   window.pnpReceive = function (d) {
     if (!d) return;
     data = d;
+    $("saveWarning").className = d.save_failed ? "banner show" : "banner";
     var warning = $("historyWarning");
     warning.textContent = d.history_warning || "";
     warning.className = d.history_warning ? "banner show" : "banner";
+    if (d.recovery_id) {
+      var dismiss = el("button", "changebtn", "Dismiss");
+      dismiss.type = "button";
+      dismiss.addEventListener("click", function () { go("dismiss-history-" + d.recovery_id + ".html", true); });
+      warning.append(" ", dismiss);
+    }
     status(d);
     renderSetup(d);
     renderServers(d);

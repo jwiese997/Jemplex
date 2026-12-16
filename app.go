@@ -285,6 +285,20 @@ func (a *app) serveFile(ctx context.Context, j job) feedAnswer {
 	case "live.js":
 		return feedAnswer{Status: http.StatusOK, Type: "text/javascript; charset=utf-8", Body: a.liveJS()}
 	}
+	if stamp, ok := strings.CutPrefix(in.Path, "dismiss-history-"); ok && strings.HasSuffix(stamp, ".html") {
+		stamp = strings.TrimSuffix(stamp, ".html")
+		if _, err := time.Parse(recoveryLayout, stamp); err != nil {
+			return feedAnswer{Status: http.StatusNotFound}
+		}
+		err := a.tracker.dismissRecovery(stamp)
+		page := a.pageHTML(ctx, false)
+		if err != nil {
+			a.log.Printf("could not dismiss recovery warning: %v", err)
+			nb, _ := json.Marshal(notice{Text: "Could not save dismissal. Check disk space and folder permissions."})
+			page = bytes.Replace(page, []byte("/*PNP_NOTICE*/null"), nb, 1)
+		}
+		return feedAnswer{Status: http.StatusOK, Type: "text/html; charset=utf-8", Body: page}
+	}
 	if m := doPath.FindStringSubmatch(in.Path); m != nil {
 		n := a.doControl(ctx, m[1], m[2], m[3], m[4])
 		page := a.pageHTML(ctx, false)

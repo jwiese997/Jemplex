@@ -67,7 +67,7 @@ func TestHistoryRecovery(t *testing.T) {
 				}
 				next := newTracker(tr.histPath, tr.livePath, 7)
 				next.now = tr.now
-				if err := next.load(); err != nil || len(next.history) != 1 || next.historyWarning != "" {
+				if err := next.load(); err != nil || len(next.history) != 1 || next.historyWarning != warning {
 					t.Fatal("fresh history did not survive restart", err)
 				}
 				return
