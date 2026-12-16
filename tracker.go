@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -61,11 +62,13 @@ type tracker struct {
 	keep     time.Duration
 	now      func() time.Time
 
-	live    map[string]*live
-	history []play // oldest first
-	nextID  int64
-	dirty   bool
-	loadErr error
+	live           map[string]*live
+	history        []play // oldest first
+	nextID         int64
+	dirty          bool
+	loadErr        error
+	historyWarning string
+	refresh        time.Duration
 
 	errs     map[string]string    // server name -> last error, gone when its last poll worked
 	lastPoll map[string]time.Time // server name -> last successful poll
@@ -87,11 +90,22 @@ func newTracker(histPath, livePath string, keepDays int) *tracker {
 func (t *tracker) load() error {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	var errs []error
+	t.loadErr = nil
+	t.historyWarning = ""
 	if b, err := os.ReadFile(t.histPath); err == nil {
 		var h []play
 		if err := json.Unmarshal(b, &h); err != nil {
-			errs = append(errs, err)
+			// Keep the original bytes until the move has succeeded.
+			backup := t.histPath + "." + t.now().UTC().Format("20060102T150405.000000000Z") + ".bak"
+			if moveErr := backupHistory(t.histPath, backup); moveErr != nil {
+				t.loadErr = moveErr
+				t.historyWarning = "Jemplex couldn't back up damaged history.json. Saving is disabled. Check the data folder and restart Jemplex."
+			} else {
+				t.history = []play{}
+				t.nextID = 1
+				t.dirty = true
+				t.historyWarning = "Jemplex moved damaged history.json to " + filepath.Base(backup) + " and started fresh. New plays will be saved."
+			}
 		} else {
 			t.history = h
 			for _, p := range h {
@@ -99,7 +113,8 @@ func (t *tracker) load() error {
 			}
 		}
 	} else if !errors.Is(err, fs.ErrNotExist) {
-		errs = append(errs, err)
+		t.loadErr = err
+		t.historyWarning = "Jemplex couldn't read history.json. Saving is disabled. Check file permissions and restart Jemplex."
 	}
 	if b, err := os.ReadFile(t.livePath); err == nil {
 		var l map[string]*live
@@ -109,8 +124,23 @@ func (t *tracker) load() error {
 	}
 	t.migrate()
 	t.prune()
-	t.loadErr = errors.Join(errs...)
+
 	return t.loadErr
+}
+
+// Reserve the destination so even a repeated timestamp cannot replace a backup.
+func backupHistory(path, backup string) error {
+	f, err := os.OpenFile(backup, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		return err
+	}
+	if err = f.Close(); err == nil {
+		err = os.Rename(path, backup)
+	}
+	if err != nil {
+		os.Remove(backup)
+	}
+	return err
 }
 
 // migrate brings data from 1.1 and older, which only knew Plex, up to date:
@@ -167,7 +197,19 @@ func (t *tracker) save() error {
 
 func writeAtomic(path string, b []byte) error {
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o600); err != nil {
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	if err != nil {
+		return err
+	}
+
+	defer os.Remove(tmp)
+	if _, err = f.Write(b); err == nil {
+		err = f.Sync()
+	}
+	if closeErr := f.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
 		return err
 	}
 	return os.Rename(tmp, path)
@@ -230,9 +272,12 @@ func (t *tracker) update(server string, now []session) (changed bool) {
 			changed = true
 			continue
 		}
-		// No playback evidence across an outage or plugin restart.
-		if !polledBefore || t.errs[server] != "" {
-			l.GapMs += max(int64(0), at.Sub(l.LastSeen).Milliseconds())
+		// Bridge brief poll failures only when both samples show playback.
+		// A restored session never counts time while Jemplex was stopped.
+		gap := at.Sub(l.LastSeen)
+		bridge := gap <= max(2*time.Minute, 3*t.refresh) && l.State == "playing" && s.State == "playing"
+		if !polledBefore || (t.errs[server] != "" && !bridge) {
+			l.GapMs += max(int64(0), gap.Milliseconds())
 			t.dirty = true
 		} else if l.State == "paused" {
 			l.PausedMs += at.Sub(l.LastSeen).Milliseconds()
@@ -411,26 +456,27 @@ type serverStat struct {
 }
 
 type pageData struct {
-	Setup       setupInfo           `json:"setup"`
-	Accent      string              `json:"accent"`
-	Look        string              `json:"look"`
-	GeneratedAt int64               `json:"generated_at"`
-	RefreshSec  int                 `json:"refresh_sec"`
-	Error       string              `json:"error,omitempty"`
-	LastPollAt  int64               `json:"last_poll_at,omitempty"`
-	Configured  bool                `json:"configured"`
-	Servers     []serverStat        `json:"servers"`
-	Controls    map[string][]string `json:"controls"` // server -> buttons it offers
-	Live        []pageLive          `json:"live"`
-	Bandwidth   int                 `json:"bandwidth_kbps"`
-	Users       []userStat          `json:"users"`
-	TopShows    []countStat         `json:"top_shows"`
-	TopMovies   []countStat         `json:"top_movies"`
-	TopMusic    []countStat         `json:"top_music"`
-	Platforms   []countStat         `json:"platforms"`
-	ByServer    []countStat         `json:"by_server"`
-	Days        []dayStat           `json:"days"`
-	Totals      struct {
+	HistoryWarning string              `json:"history_warning,omitempty"`
+	Setup          setupInfo           `json:"setup"`
+	Accent         string              `json:"accent"`
+	Look           string              `json:"look"`
+	GeneratedAt    int64               `json:"generated_at"`
+	RefreshSec     int                 `json:"refresh_sec"`
+	Error          string              `json:"error,omitempty"`
+	LastPollAt     int64               `json:"last_poll_at,omitempty"`
+	Configured     bool                `json:"configured"`
+	Servers        []serverStat        `json:"servers"`
+	Controls       map[string][]string `json:"controls"` // server -> buttons it offers
+	Live           []pageLive          `json:"live"`
+	Bandwidth      int                 `json:"bandwidth_kbps"`
+	Users          []userStat          `json:"users"`
+	TopShows       []countStat         `json:"top_shows"`
+	TopMovies      []countStat         `json:"top_movies"`
+	TopMusic       []countStat         `json:"top_music"`
+	Platforms      []countStat         `json:"platforms"`
+	ByServer       []countStat         `json:"by_server"`
+	Days           []dayStat           `json:"days"`
+	Totals         struct {
 		Plays      int   `json:"plays"`
 		WatchedSec int64 `json:"watched_sec"`
 		Plays30    int   `json:"plays_30"`
@@ -457,7 +503,7 @@ func (t *tracker) snapshot(historyN int, refresh time.Duration, servers []string
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	now := t.now()
-	d := pageData{GeneratedAt: now.Unix(), RefreshSec: int(refresh / time.Second), Configured: len(servers) > 0}
+	d := pageData{HistoryWarning: t.historyWarning, GeneratedAt: now.Unix(), RefreshSec: int(refresh / time.Second), Configured: len(servers) > 0}
 	streams := map[string]int{}
 	d.Live = make([]pageLive, 0, len(lives))
 	for _, l := range lives {

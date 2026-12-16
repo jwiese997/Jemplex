@@ -27,6 +27,8 @@ type app struct {
 	posters *posterCache
 	geo     *geoCache // nil unless the viewer map is on and Plex is set up
 
+	saveErr    string
+	saveLogged time.Time
 	lastCard   *card
 	pollMu     sync.Mutex
 	generation map[string]uint64
@@ -53,6 +55,22 @@ func (a *app) run(ctx context.Context) {
 		go func() { defer wg.Done(); a.pagesLoop(ctx) }()
 	}
 	wg.Wait()
+}
+
+// Called by the poller, then once after all workers have stopped.
+func (a *app) saveHistory(now time.Time) bool {
+	if a.tracker.loadErr != nil {
+		return false
+	}
+	if err := a.tracker.save(); err != nil {
+		if msg := err.Error(); msg != a.saveErr || now.Sub(a.saveLogged) >= 5*time.Minute {
+			a.log.Printf("could not save history: %v", err)
+			a.saveErr, a.saveLogged = msg, now
+		}
+		return false
+	}
+	a.saveErr = ""
+	return true
 }
 
 // pollLoop asks every server each refresh, keeps history and updates the
@@ -110,12 +128,8 @@ func (a *app) pollLoop(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if a.tracker.loadErr == nil && (a.tracker.isDirty() || time.Since(lastSave) > 5*time.Minute) {
-			if err := a.tracker.save(); err != nil {
-				a.log.Printf("could not save history: %v", err)
-			} else {
-				lastSave = time.Now()
-			}
+		if (a.tracker.isDirty() || time.Since(lastSave) > 5*time.Minute) && a.saveHistory(time.Now()) {
+			lastSave = time.Now()
 		}
 		a.pushCard(ctx)
 		if a.geo != nil {

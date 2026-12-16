@@ -337,6 +337,7 @@
     <button type="button" class="changebtn hidden" id="changeBtn">Change servers</button>
     <div class="live-pill" id="pill"><span class="dot" id="dot"></span><span id="pillText">Idle</span></div>
   </header>
+  <div id="historyWarning" role="alert" class="banner"></div>
   <div id="banner" class="banner"></div>
 
   <section id="setup" class="panel setup hidden"></section>
@@ -1056,6 +1057,9 @@
   window.pnpReceive = function (d) {
     if (!d) return;
     data = d;
+    var warning = $("historyWarning");
+    warning.textContent = d.history_warning || "";
+    warning.className = d.history_warning ? "banner show" : "banner";
     status(d);
     renderSetup(d);
     renderServers(d);

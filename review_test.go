@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -13,25 +12,6 @@ func TestReview(t *testing.T) {
 		d := t.TempDir()
 		return newTracker(filepath.Join(d, "history.json"), filepath.Join(d, "live.json"), 7)
 	}
-	t.Run("preserve", func(t *testing.T) {
-		tr := makeTracker()
-		if err := os.WriteFile(tr.histPath, []byte(`[{"id":1},`), 0600); err != nil {
-			t.Fatal(err)
-		}
-		if tr.load() == nil {
-			t.Fatal("expected malformed input")
-		}
-		if err := tr.save(); err == nil {
-			t.Fatal("expected save to be blocked")
-		}
-		b, err := os.ReadFile(tr.histPath)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(b) != `[{"id":1},` {
-			t.Errorf("damaged history replaced with %s", b)
-		}
-	})
 	t.Run("retry", func(t *testing.T) {
 		tr := makeTracker()
 		tr.dirty = true
