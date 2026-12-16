@@ -27,7 +27,22 @@ type app struct {
 	posters *posterCache
 	geo     *geoCache // nil unless the viewer map is on and Plex is set up
 
-	lastCard *card
+	saveErr    string
+	saveLogged time.Time
+	lastCard   *card
+	pollMu     sync.Mutex
+	generation map[string]uint64
+}
+
+// Record request order without holding the lock during network I/O.
+func (a *app) beginPoll(name string) uint64 {
+	a.pollMu.Lock()
+	defer a.pollMu.Unlock()
+	if a.generation == nil {
+		a.generation = make(map[string]uint64)
+	}
+	a.generation[name]++
+	return a.generation[name]
 }
 
 // run starts the server poller and the pages worker and waits for the stop.
@@ -42,6 +57,22 @@ func (a *app) run(ctx context.Context) {
 	wg.Wait()
 }
 
+// Called by the poller, then once after all workers have stopped.
+func (a *app) saveHistory(now time.Time) bool {
+	if a.tracker.loadErr != nil {
+		return false
+	}
+	if err := a.tracker.save(); err != nil {
+		if msg := err.Error(); msg != a.saveErr || now.Sub(a.saveLogged) >= 5*time.Minute {
+			a.log.Printf("could not save history: %v", err)
+			a.saveErr, a.saveLogged = msg, now
+		}
+		return false
+	}
+	a.saveErr = ""
+	return true
+}
+
 // pollLoop asks every server each refresh, keeps history and updates the
 // Home card.
 func (a *app) pollLoop(ctx context.Context) {
@@ -50,7 +81,7 @@ func (a *app) pollLoop(ctx context.Context) {
 	}
 	lastSave := time.Now()
 	lastErr := map[string]string{}
-	var errMu sync.Mutex
+
 	tick := time.NewTicker(a.cfg.refresh)
 	defer tick.Stop()
 	for {
@@ -62,6 +93,7 @@ func (a *app) pollLoop(ctx context.Context) {
 			wg.Add(1)
 			go func(srv mediaServer) {
 				defer wg.Done()
+				gen := a.beginPoll(srv.Name())
 				pctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 				ss, err := srv.sessions(pctx)
 				cancel()
@@ -69,8 +101,12 @@ func (a *app) pollLoop(ctx context.Context) {
 					return
 				}
 				name := srv.Name()
-				errMu.Lock()
-				defer errMu.Unlock()
+				a.pollMu.Lock()
+				defer a.pollMu.Unlock()
+				if gen != a.generation[name] || !a.choice.uses(name) {
+					return
+				}
+
 				if err != nil {
 					a.tracker.pollFailed(name, err)
 					if err.Error() != lastErr[name] { // log each new problem once
@@ -92,10 +128,7 @@ func (a *app) pollLoop(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if a.tracker.isDirty() || time.Since(lastSave) > 5*time.Minute {
-			if err := a.tracker.save(); err != nil {
-				a.log.Printf("could not save history: %v", err)
-			}
+		if (a.tracker.isDirty() || time.Since(lastSave) > 5*time.Minute) && a.saveHistory(time.Now()) {
 			lastSave = time.Now()
 		}
 		a.pushCard(ctx)
@@ -252,6 +285,20 @@ func (a *app) serveFile(ctx context.Context, j job) feedAnswer {
 	case "live.js":
 		return feedAnswer{Status: http.StatusOK, Type: "text/javascript; charset=utf-8", Body: a.liveJS()}
 	}
+	if stamp, ok := strings.CutPrefix(in.Path, "dismiss-history-"); ok && strings.HasSuffix(stamp, ".html") {
+		stamp = strings.TrimSuffix(stamp, ".html")
+		if _, err := time.Parse(recoveryLayout, stamp); err != nil {
+			return feedAnswer{Status: http.StatusNotFound}
+		}
+		err := a.tracker.dismissRecovery(stamp)
+		page := a.pageHTML(ctx, false)
+		if err != nil {
+			a.log.Printf("could not dismiss recovery warning: %v", err)
+			nb, _ := json.Marshal(notice{Text: "Could not save dismissal. Check disk space and folder permissions."})
+			page = bytes.Replace(page, []byte("/*PNP_NOTICE*/null"), nb, 1)
+		}
+		return feedAnswer{Status: http.StatusOK, Type: "text/html; charset=utf-8", Body: page}
+	}
 	if m := doPath.FindStringSubmatch(in.Path); m != nil {
 		n := a.doControl(ctx, m[1], m[2], m[3], m[4])
 		page := a.pageHTML(ctx, false)
@@ -340,9 +387,14 @@ func (a *app) doControl(ctx context.Context, action, prefix, id, msg64 string) n
 	}
 	a.log.Printf("%s: %s a stream from the Jemplex page", srv.Name(), strings.ToLower(what))
 	// Ask the server again so the page shows the change right away.
+	gen := a.beginPoll(srv.Name())
 	pctx, cancel2 := context.WithTimeout(ctx, 2*time.Second)
 	if ss, err := srv.sessions(pctx); err == nil {
-		a.tracker.update(srv.Name(), ss)
+		a.pollMu.Lock()
+		if gen == a.generation[srv.Name()] && a.choice.uses(srv.Name()) {
+			a.tracker.update(srv.Name(), ss)
+		}
+		a.pollMu.Unlock()
 	}
 	cancel2()
 	text := what + " " + who

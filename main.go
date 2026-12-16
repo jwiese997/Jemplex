@@ -187,8 +187,11 @@ func main() {
 	}
 
 	tr := newTracker(filepath.Join(cfg.dataDir, "history.json"), filepath.Join(cfg.dataDir, "live.json"), cfg.keepDays)
+	tr.refresh = cfg.refresh
 	if err := tr.load(); err != nil {
-		lg.Printf("could not read saved history, starting fresh: %v", err)
+		lg.Printf("history saving disabled until the file is repaired and Jemplex restarted: %v", err)
+	} else if tr.historyWarning != "" {
+		lg.Print(tr.historyWarning)
 	}
 
 	ch, err := loadChoice(filepath.Join(cfg.dataDir, "servers.json"))
@@ -211,9 +214,7 @@ func main() {
 	}
 	lg.Printf("started: watching %s every %s, Home card %q", strings.Join(names, ", "), cfg.refresh, cfg.cardMode)
 	app.run(ctx)
-	if err := tr.save(); err != nil {
-		lg.Printf("could not save history on stop: %v", err)
-	}
+	app.saveHistory(time.Now())
 	lg.Print("stopped")
 }
 
