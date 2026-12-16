@@ -27,7 +27,20 @@ type app struct {
 	posters *posterCache
 	geo     *geoCache // nil unless the viewer map is on and Plex is set up
 
-	lastCard *card
+	lastCard   *card
+	pollMu     sync.Mutex
+	generation map[string]uint64
+}
+
+// Record request order without holding the lock during network I/O.
+func (a *app) beginPoll(name string) uint64 {
+	a.pollMu.Lock()
+	defer a.pollMu.Unlock()
+	if a.generation == nil {
+		a.generation = make(map[string]uint64)
+	}
+	a.generation[name]++
+	return a.generation[name]
 }
 
 // run starts the server poller and the pages worker and waits for the stop.
@@ -50,7 +63,7 @@ func (a *app) pollLoop(ctx context.Context) {
 	}
 	lastSave := time.Now()
 	lastErr := map[string]string{}
-	var errMu sync.Mutex
+
 	tick := time.NewTicker(a.cfg.refresh)
 	defer tick.Stop()
 	for {
@@ -62,6 +75,7 @@ func (a *app) pollLoop(ctx context.Context) {
 			wg.Add(1)
 			go func(srv mediaServer) {
 				defer wg.Done()
+				gen := a.beginPoll(srv.Name())
 				pctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 				ss, err := srv.sessions(pctx)
 				cancel()
@@ -69,8 +83,12 @@ func (a *app) pollLoop(ctx context.Context) {
 					return
 				}
 				name := srv.Name()
-				errMu.Lock()
-				defer errMu.Unlock()
+				a.pollMu.Lock()
+				defer a.pollMu.Unlock()
+				if gen != a.generation[name] || !a.choice.uses(name) {
+					return
+				}
+
 				if err != nil {
 					a.tracker.pollFailed(name, err)
 					if err.Error() != lastErr[name] { // log each new problem once
@@ -92,11 +110,12 @@ func (a *app) pollLoop(ctx context.Context) {
 		if ctx.Err() != nil {
 			return
 		}
-		if a.tracker.isDirty() || time.Since(lastSave) > 5*time.Minute {
+		if a.tracker.loadErr == nil && (a.tracker.isDirty() || time.Since(lastSave) > 5*time.Minute) {
 			if err := a.tracker.save(); err != nil {
 				a.log.Printf("could not save history: %v", err)
+			} else {
+				lastSave = time.Now()
 			}
-			lastSave = time.Now()
 		}
 		a.pushCard(ctx)
 		if a.geo != nil {
@@ -340,9 +359,14 @@ func (a *app) doControl(ctx context.Context, action, prefix, id, msg64 string) n
 	}
 	a.log.Printf("%s: %s a stream from the Jemplex page", srv.Name(), strings.ToLower(what))
 	// Ask the server again so the page shows the change right away.
+	gen := a.beginPoll(srv.Name())
 	pctx, cancel2 := context.WithTimeout(ctx, 2*time.Second)
 	if ss, err := srv.sessions(pctx); err == nil {
-		a.tracker.update(srv.Name(), ss)
+		a.pollMu.Lock()
+		if gen == a.generation[srv.Name()] && a.choice.uses(srv.Name()) {
+			a.tracker.update(srv.Name(), ss)
+		}
+		a.pollMu.Unlock()
 	}
 	cancel2()
 	text := what + " " + who

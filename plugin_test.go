@@ -673,7 +673,7 @@ func TestStreamControls(t *testing.T) {
 		return string(f.Body)
 	}
 	notice := func(body string) notice {
-		m := regexp.MustCompile(`window\.__PNP_NOTICE = (.*?);\n`).FindStringSubmatch(body)
+		m := regexp.MustCompile(`window\.__PNP_NOTICE = (.*?);\r?\n`).FindStringSubmatch(body)
 		var n notice
 		if m == nil || json.Unmarshal([]byte(m[1]), &n) != nil {
 			t.Fatalf("no notice in page")

@@ -188,7 +188,7 @@ func main() {
 
 	tr := newTracker(filepath.Join(cfg.dataDir, "history.json"), filepath.Join(cfg.dataDir, "live.json"), cfg.keepDays)
 	if err := tr.load(); err != nil {
-		lg.Printf("could not read saved history, starting fresh: %v", err)
+		lg.Printf("history saving disabled until the file is repaired and Jemplex restarted: %v", err)
 	}
 
 	ch, err := loadChoice(filepath.Join(cfg.dataDir, "servers.json"))
