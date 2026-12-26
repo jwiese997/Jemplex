@@ -32,6 +32,14 @@
   [data-accent="Rose"]    { --a1: #f43f5e; --a2: #ff8a9e; --a-rgb: 244,63,94; }
   [data-accent="Emerald"] { --a1: #10b981; --a2: #5eead4; --a-rgb: 16,185,129; }
 
+  /* The accent as small text: darker on a light background. */
+  :root { --a-text: var(--a1); }
+  [data-look="Light"] { --a-text: #8a5a00; }
+  [data-look="Light"][data-accent="Ocean"]   { --a-text: #1763c6; }
+  [data-look="Light"][data-accent="Violet"]  { --a-text: #6d3fd9; }
+  [data-look="Light"][data-accent="Rose"]    { --a-text: #c81e40; }
+  [data-look="Light"][data-accent="Emerald"] { --a-text: #047857; }
+
   /* A see-through frame is painted white unless the page says it is dark. */
   [data-look="Dark"] { color-scheme: dark; }
   [data-look="Light"] { color-scheme: light; }
@@ -146,7 +154,7 @@
   .li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
   .li:first-of-type { border-top: 0; }
   .rank { width: 20px; font-weight: 800; font-size: 18px; color: var(--muted); opacity: .6; text-align: center; font-variant-numeric: tabular-nums; }
-  .li:first-of-type .rank { color: var(--a1); opacity: 1; }
+  .li:first-of-type .rank { color: var(--a-text); opacity: 1; }
   .li img, .li .ph { width: 34px; height: 51px; border-radius: 6px; object-fit: cover; flex: none;
     background: linear-gradient(135deg, rgba(var(--a-rgb), .35), var(--faint)); box-shadow: 0 4px 10px rgba(0,0,0,.25); }
   .li .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 550; }
@@ -183,7 +191,7 @@
   td .av { display: inline-grid; width: 22px; height: 22px; font-size: 10px; vertical-align: middle; margin-right: 7px; }
   tr:last-child td { border-bottom: 0; }
   td .chip { color: inherit; background: var(--faint); border-color: var(--line); }
-  td .chip.dp { color: #10b981; } td .chip.ds { color: #3b82f6; } td .chip.tc { color: #f97316; }
+  td .chip.dp { color: #047857; } td .chip.ds { color: #1d4ed8; } td .chip.tc { color: #b93c0b; }
   [data-look="Dark"] td .chip.dp { color: #6ee7b7; } [data-look="Dark"] td .chip.ds { color: #93c5fd; } [data-look="Dark"] td .chip.tc { color: #fdba74; }
   .done { display: inline-block; width: 46px; height: 5px; border-radius: 99px; background: var(--faint); vertical-align: middle; margin-right: 8px; overflow: hidden; }
   .done i { display: block; height: 100%; background: linear-gradient(90deg, var(--a1), var(--a2)); }
@@ -212,7 +220,9 @@
     font-weight: 650; font-size: 13.5px; padding: 8px 16px; border-radius: 10px; cursor: pointer; }
   .tabs button:hover { color: var(--text); background: var(--faint); }
   .tabs button.on { color: #1a1205; background: linear-gradient(135deg, var(--a1), var(--a2)); box-shadow: 0 4px 14px rgba(var(--a-rgb), .35); }
-  [data-accent="Ocean"] .tabs button.on, [data-accent="Violet"] .tabs button.on, [data-accent="Rose"] .tabs button.on, [data-accent="Emerald"] .tabs button.on { color: #fff; }
+  /* HolyArrs sets the text colour of a chosen tab itself; the fill colour still wins over it. */
+  .tabs button.on { -webkit-text-fill-color: #1a1205; }
+  .tabs button.on svg { color: #1a1205; }
   .tabs svg { width: 16px; height: 16px; }
   .tabs .tc { font-size: 11px; padding: 1px 7px; border-radius: 99px; background: rgba(0,0,0,.18); }
   .tabs button:not(.on) .tc { background: var(--faint); }
@@ -238,17 +248,17 @@
   .world .pin.sel .core { stroke: var(--a2); stroke-width: 4; }
   .maptools { position: absolute; top: 12px; right: 12px; display: flex; gap: 6px; }
   .maptools button { font-size: 12px; padding: 6px 11px; border-radius: 9px; }
-  .maptools button.on { border-color: rgba(var(--a-rgb), .6); color: var(--a1); }
+  .maptools button.on { border-color: rgba(var(--a-rgb), .6); color: var(--a-text); }
   .mapnote { position: absolute; left: 14px; bottom: 10px; font-size: 11px; color: var(--muted); }
   .maplists { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 14px; }
   .mrow { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); cursor: default; }
   .mrow:first-of-type { border-top: 0; }
   .mrow.click { cursor: pointer; }
-  .mrow.click:hover .mt { color: var(--a1); }
+  .mrow.click:hover .mt { color: var(--a-text); }
   .mrow .mb { flex: 1; min-width: 0; }
   .mrow .mt { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mrow .ms { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mrow .pl { font-size: 12px; font-weight: 650; color: var(--a1); white-space: nowrap; }
+  .mrow .pl { font-size: 12px; font-weight: 650; color: var(--a-text); white-space: nowrap; }
   .mrow.sel { background: linear-gradient(90deg, rgba(var(--a-rgb), .12), transparent); border-radius: 10px; }
   .mapoff { padding: 30px 28px; display: flex; gap: 18px; align-items: flex-start; }
   .mapoff svg { width: 40px; height: 40px; color: var(--a1); flex: none; }
