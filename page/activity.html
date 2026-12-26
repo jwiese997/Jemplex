@@ -11,9 +11,17 @@
   window.__PNP_WORLD = /*PNP_WORLD*/null;
   (function () {
     var d = window.__PNP || {}, h = document.documentElement;
-    var look = d.look || "Dark";
-    if (look === "Match system") look = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "Light" : "Dark";
-    h.setAttribute("data-look", look);
+    // HolyArrs makes plugin pages see-through, so its own light or dark
+    // background shows behind this page and the text has to suit it. It says
+    // which in data-ha-mode; older versions don't, and the Look setting counts.
+    function setLook() {
+      var mode = h.getAttribute("data-ha-mode"), look = d.look || "Dark";
+      if (mode === "light" || mode === "dark") look = mode === "light" ? "Light" : "Dark";
+      else if (look === "Match system") look = window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches ? "Light" : "Dark";
+      h.setAttribute("data-look", look);
+    }
+    setLook();
+    if (window.MutationObserver) new MutationObserver(setLook).observe(h, { attributes: true, attributeFilter: ["data-ha-mode"] });
     h.setAttribute("data-accent", d.accent || "Plex gold");
   })();
 </script>
@@ -283,6 +291,9 @@
   .brand.Jellyfin { background: linear-gradient(135deg, #aa5cc3, #00a4dc); }
   .brand.Emby { background: linear-gradient(135deg, #52b54b, #3a8f35); }
   .s .brand { position: absolute; top: 12px; right: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+  .s .t { padding-right: 72px; } /* keeps long titles clear of the server badge */
+  [data-look="Light"] .tile .n { background: none; color: var(--text); }
+  [data-look="Light"] .status.err { color: #c62839; }
   td .brand { font-size: 9.5px; padding: 2px 6px; margin-left: 6px; vertical-align: middle; }
   .steps { display: flex; gap: 8px; margin: 4px 0 22px; flex-wrap: wrap; }
   .stp { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
