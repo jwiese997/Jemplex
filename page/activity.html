@@ -32,6 +32,10 @@
   [data-accent="Rose"]    { --a1: #f43f5e; --a2: #ff8a9e; --a-rgb: 244,63,94; }
   [data-accent="Emerald"] { --a1: #10b981; --a2: #5eead4; --a-rgb: 16,185,129; }
 
+  /* A see-through frame is painted white unless the page says it is dark. */
+  [data-look="Dark"] { color-scheme: dark; }
+  [data-look="Light"] { color-scheme: light; }
+
   [data-look="Dark"] {
     --bg: #090b10; --bg2: #11141c; --panel: rgba(255,255,255,.045); --panel-hi: rgba(255,255,255,.08);
     --line: rgba(255,255,255,.08); --text: #eef0f6; --muted: #8b91a3; --faint: rgba(255,255,255,.05);
@@ -82,7 +86,7 @@
   .empty svg { width: 28px; height: 28px; opacity: .6; flex: none; }
 
   /* now playing */
-  .np { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+  .np { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px; }
   .s { position: relative; border-radius: var(--radius); overflow: hidden; min-height: 196px; display: flex; gap: 16px; padding: 16px;
     background: #12151d; color: var(--card-text); box-shadow: var(--shadow); border: 1px solid rgba(255,255,255,.08);
     transition: transform .25s ease, box-shadow .25s ease; }
