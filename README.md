@@ -7,7 +7,7 @@ A Tautulli-style view of your media servers inside [HolyArrs](https://github.com
 - **Jemplex page** (Plugins → Jemplex, owner only): every stream with its artwork, poster, user, player, quality, Direct Play / Direct Stream / Transcode, progress and end time, plus a status chip for each server. Below that: 30-day stats, plays per day, the most watched shows, movies and music, platforms, servers, per-person watch time and a searchable history you can filter by server, person or type.
 - **Stream controls** (on by default): **Stop** any stream, optionally with a message shown on the viewer's screen. On Jellyfin and Emby also **Pause**, **Resume** and **Message** without stopping (for Stop, the message pops up first, then the stream ends). Plex only lets a server stop a stream, showing your text as the reason, and needs Plex Pass for it. Turn the buttons off with the *Stream controls* setting.
 - **Map tab** (optional, off by default): everyone streaming from outside your network, pinned on a world map by city, with lists of who is on your own network and whose place isn't known yet. Turn on *Viewer map* to use it; see [Viewer map](#viewer-map).
-- **Looks:** dark, light or match-system, with five accent colours.
+- **Looks:** follows your HolyArrs light or dark theme, with five accent colours.
 - **Home card** (optional, off by default): a stream count or the full list. Everyone signed in to HolyArrs sees Home cards, so leave it off or on *Count only* if you'd rather not show who is watching what.
 
 It talks to your own servers (their session lists and artwork, plus the stream controls you press). The only other site it may call is plex.tv, and only with *Viewer map* on. History is kept in the plugin's own data folder; a stream is saved when it ends, if it was watched for at least 30 seconds.
@@ -35,7 +35,7 @@ The checklist updates by itself every few seconds. Saving settings restarts the 
 | Emby address / Emby API key | e.g. `http://emby:8096` and an API key (secret) |
 | Check servers every (seconds) | 5–300, default 10 |
 | Accent colour | Plex gold, Ocean, Violet, Rose, Emerald |
-| Look | Dark, Light, Match system |
+| Look | Dark, Light, Match system. Only used on older HolyArrs versions; newer ones set light or dark from the HolyArrs theme |
 | Stream controls | On/off: Stop, Pause and Message buttons on each stream |
 | Viewer map | On/off (default off): pin remote viewers on the Map tab. Needs Plex |
 | Home card | Off / Count only / Full details |
